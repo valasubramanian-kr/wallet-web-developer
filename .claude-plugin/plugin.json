@@ -1,0 +1,8 @@
+{
+    "name": "wallet-web-developer",
+    "description": "A developer plugin of Wallet team (Detective Panda) that helps to learn, onboard, setup, workflow and build web application components of wallet management. Features automated JIRA-to-GitHub workflows (analyze → plan → branch → code → test → PR) with Confluence integration, human-in-the-loop planning",
+    "version": "1.0.0",
+    "author": {
+        "name": "Valasubramanian S"
+    }
+}

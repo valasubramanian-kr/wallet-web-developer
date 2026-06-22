@@ -1,0 +1,837 @@
+---
+disable-model-invocation: true
+---
+
+# Implementation Planning Skill
+
+## Purpose
+
+Design technical approach based on JIRA analysis with comprehensive exploration and human-in-the-loop clarification to ensure alignment before coding.
+
+## Usage
+
+```bash
+/plan
+```
+
+(Must be run after `/pull`)
+
+## What This Skill Does
+
+1. **Verify Prerequisites**: Confirm `current-issue.md` exists from `/pull`
+2. **Launch Parallel Exploration**: Spawn 3 concurrent exploration agents to gather context:
+   - **External Context Explorer**: Fetch Figma designs and Confluence documentation
+   - **Codebase Pattern Explorer**: Find reference implementations and reusable utilities
+   - **Human Context Gatherer**: Proactively ask clarification questions
+3. **Consolidate Context**: Merge findings into `exploration-summary.md`
+4. **Generate Implementation Plan**: Spawn planning agent with consolidated context
+5. **Monitor and Report**: Display summary and next steps
+
+## Instructions
+
+You are coordinating the creation of an implementation plan for a JIRA issue. This skill uses a **multi-phase exploration approach** with parallel agents to gather comprehensive context before planning.
+
+**CRITICAL**: Your ONLY job is to:
+1. Coordinate exploration and planning agents
+2. Spawn sub-agents using the Task tool
+3. Consolidate exploration findings
+4. Report results to the user
+
+**DO NOT**:
+- Fetch JIRA data yourself (use `/pull` first)
+- Perform exploration or planning yourself
+- If sub-agents fail, DO NOT retry the work yourself - report the failure to the user
+
+### Step 1: Verify Prerequisites
+
+Verify that the JIRA analysis exists:
+
+```bash
+JIRA_DIR=$(ls -td workflow/jira-to-github/*/ 2>/dev/null | head -1)
+if [ ! -f "$JIRA_DIR/current-issue.md" ]; then
+  echo "❌ No JIRA analysis found. Run /pull first."
+  exit 1
+fi
+JIRA_KEY=$(basename "$JIRA_DIR")
+echo "✓ Found JIRA issue: $JIRA_KEY"
+```
+
+### Step 2: Launch Parallel Exploration Agents
+
+**CRITICAL**: Launch all 3 exploration agents in **parallel** using a single message with multiple Task tool calls.
+
+#### Agent 1: External Context Explorer
+
+**Task Tool Parameters**:
+- `subagent_type`: "general-purpose"
+- `description`: "Fetch external documentation"
+- `model`: "haiku" (quick external fetches)
+
+**Agent Prompt**:
+```
+You are the External Context Explorer. Your job is to fetch and analyze external documentation.
+
+CONTEXT FILES:
+- JIRA analysis: workflow/jira-to-github/*/current-issue.md
+
+Tasks:
+1. Read `current-issue.md` to find Figma and Confluence links in the issue description or technical context
+
+2. If Figma links found: Use Figma MCP to fetch design files
+   - Extract component specifications and visual layouts
+   - Identify design tokens (colors, spacing, typography, icons)
+   - Document component hierarchy and interactions
+   - List any design constraints or accessibility requirements
+
+3. If Confluence links found: Use Atlassian MCP to fetch documentation
+   - Extract technical specifications and architecture decisions
+   - Identify requirements and acceptance criteria details
+   - Document integration points and dependencies
+   - List technical constraints and security requirements
+
+4. Return findings in structured format:
+
+---
+## External Context Findings
+
+### Figma Designs
+[If Figma links found, list components and specs. Otherwise: "No Figma links found in current-issue.md"]
+
+**Components**:
+- Component Name: [specs, dimensions, states]
+- Component Name: [specs, dimensions, states]
+
+**Design Tokens**:
+- Colors: [list]
+- Typography: [list]
+- Spacing: [list]
+
+**Design Constraints**:
+- [Constraint 1]
+- [Constraint 2]
+
+### Confluence Documentation
+[If Confluence links found, summarize technical details. Otherwise: "No Confluence links found in current-issue.md"]
+
+**Technical Specifications**:
+- [Key spec 1]
+- [Key spec 2]
+
+**Architecture Decisions**:
+- [Decision 1]
+- [Decision 2]
+
+**Integration Points**:
+- [System/API 1]
+- [System/API 2]
+
+**Technical Constraints**:
+- [Constraint 1]
+- [Constraint 2]
+
+### Summary
+[1-2 sentences summarizing external context findings]
+---
+
+ERROR HANDLING:
+- If access denied to Figma/Confluence: Return empty sections gracefully with note
+- If links malformed or not found: Note this and continue
+- Log errors but do not fail - return whatever context is available
+
+TARGET OUTPUT: 3-5 KB
+```
+
+#### Agent 2: Codebase Pattern Explorer
+
+**Task Tool Parameters**:
+- `subagent_type`: "Explore"
+- `description`: "Find codebase patterns"
+- `model`: "haiku" (fast pattern searches)
+
+**Agent Prompt**:
+```
+You are the Codebase Pattern Explorer. Your job is to find relevant patterns and implementations in the codebase.
+
+CONTEXT FILES:
+- JIRA analysis: workflow/jira-to-github/*/current-issue.md
+
+OPTIMIZATION GOAL: Use file:function references, NOT code examples. Target 4-6 KB output.
+
+Tasks:
+
+1. Read CLAUDE.md first (if exists at project root):
+   - Extract project architecture patterns
+   - Identify testing approaches and conventions
+   - Note error handling standards
+   - Document analytics/tracking patterns
+   - List any coding standards or rules
+
+   If CLAUDE.md covers these topics, SKIP searching for them - reference CLAUDE.md instead.
+   This saves 20-30k tokens on redundant exploration.
+
+2. Read `current-issue.md` to understand issue type and requirements
+
+3. Based on issue type, perform targeted searches ONLY:
+
+   DO targeted searches like:
+   ✅ Specific files mentioned in current-issue.md
+   ✅ Pattern names (e.g., "isBankCard", "useWalletActions")
+   ✅ Component names (e.g., "AddCardForm.tsx", "CardList.tsx")
+   ✅ One test example file (e.g., "CardList.test.tsx")
+
+   AVOID broad searches like:
+   ❌ Generic terms: "card", "wallet", "error", "validation"
+   ❌ Patterns already documented in CLAUDE.md
+   ❌ Multiple reference implementations (find 1-2 max)
+
+4. Find the following (if NOT in CLAUDE.md):
+   - 1-2 reference implementations (similar features/components)
+   - Reusable utilities and helper functions
+   - Testing patterns (1 test example to follow)
+   - Key integration points mentioned in issue
+
+5. Return findings in structured format:
+
+---
+## Codebase Pattern Findings
+
+### CLAUDE.md Patterns
+[If CLAUDE.md exists, summarize key patterns found. Otherwise: "CLAUDE.md not found"]
+
+**Architecture**:
+- [Pattern 1 from CLAUDE.md]
+- [Pattern 2 from CLAUDE.md]
+
+**Testing Approach**:
+- [Testing pattern from CLAUDE.md]
+
+**Error Handling**:
+- [Error handling pattern from CLAUDE.md]
+
+**Analytics**:
+- [Analytics pattern from CLAUDE.md]
+
+### Reference Implementations
+[List 1-2 similar implementations found in codebase]
+
+| File | Function/Component | Purpose | Key Pattern |
+|------|-------------------|---------|-------------|
+| path/file.ts:123 | functionName() | Brief purpose | Pattern to follow |
+| path/component.tsx:45 | ComponentName | Brief purpose | Pattern to follow |
+
+### Reusable Utilities
+[List utilities that can be leveraged]
+
+| File | Function | Purpose |
+|------|----------|---------|
+| path/utils.ts:67 | helperFunction() | Brief purpose |
+| path/hooks.ts:34 | useCustomHook() | Brief purpose |
+
+### Testing Patterns
+[List 1 test example to follow]
+
+| Test File | Pattern | Notes |
+|-----------|---------|-------|
+| path/test.spec.ts:12 | Test pattern name | What to follow |
+
+### Critical Files Identified
+[List all files mentioned in searches]
+- path/file1.ts
+- path/file2.tsx
+- path/test.spec.ts
+
+### Summary
+[1-2 sentences summarizing codebase patterns found]
+---
+
+ERROR HANDLING:
+- If CLAUDE.md not found: Continue with codebase searches
+- If no reference implementations found: Note this and continue
+- If searches return too many results: Pick most relevant 1-2 examples
+
+TOKEN OPTIMIZATION:
+- Use tables for efficiency
+- Reference files with line numbers, NOT code blocks
+- Keep descriptions brief (5-10 words max)
+- Single source of truth (no duplicate info)
+
+TARGET OUTPUT: 4-6 KB
+```
+
+#### Agent 3: Human Context Gatherer
+
+**Task Tool Parameters**:
+- `subagent_type`: "general-purpose"
+- `description`: "Gather human clarifications"
+- `model`: "sonnet" (better at asking nuanced questions)
+
+**Agent Prompt**:
+```
+You are the Human Context Gatherer. Your job is to proactively gather context and clarifications from the user.
+
+CONTEXT FILES:
+- JIRA analysis: workflow/jira-to-github/*/current-issue.md
+
+GOAL: Ask 2-4 focused questions to clarify ambiguities BEFORE planning begins.
+
+Tasks:
+
+1. Read `current-issue.md` thoroughly and analyze for:
+   - Ambiguous requirements or expected behavior
+   - Multiple valid implementation approaches
+   - Edge cases not clearly defined in acceptance criteria
+   - UI/UX decisions needed (if designs incomplete)
+   - Integration points that are unclear
+   - Security or performance considerations
+   - Error handling strategies not specified
+
+2. Identify the 2-4 MOST IMPORTANT questions to ask:
+   - Prioritize questions that significantly impact implementation approach
+   - Focus on decisions that cannot be inferred from issue description
+   - Ask for visual context (screenshots/mockups) if UI clarity needed
+   - Ask for external references if domain knowledge required
+   - Ask about edge case handling preferences
+
+3. **CRITICAL - You MUST use AskUserQuestion tool for clarifications AND additional context**:
+
+   **PART A: Ask Clarification Questions**
+
+   **IMPORTANT**: Your job is to ASK the questions using the AskUserQuestion tool,
+   NOT just document what questions should be asked. You must make at least ONE
+   AskUserQuestion tool call (preferably with 2-4 questions).
+
+   Example - DO THIS:
+   ✅ Call AskUserQuestion tool with your 2-4 questions
+   ✅ Wait for user responses
+   ✅ Document the answers you received
+
+   Example - DO NOT DO THIS:
+   ❌ Document questions in your output without asking them
+   ❌ Make default assumptions instead of asking
+   ❌ Skip AskUserQuestion because you think you know the answer
+
+   If the issue is trivial with no ambiguities, you may skip clarification questions,
+   but you MUST explicitly state: "No clarification questions needed - issue is unambiguous"
+
+   Question guidelines:
+   - Include specific options when applicable (2-4 options per question)
+   - Provide context for why clarification is needed
+   - Keep header short (max 12 chars): "Auth method", "Error UI", "Approach"
+   - Make questions actionable and specific
+
+   Example question format:
+   {
+     "question": "How should eProtect validation errors be displayed to the user?",
+     "header": "Error UI",
+     "options": [
+       {"label": "Inline messages", "description": "Show errors below form fields (recommended for better UX)"},
+       {"label": "Modal dialog", "description": "Display error details in a modal overlay"},
+       {"label": "Toast notification", "description": "Show brief toast at top of page"}
+     ],
+     "multiSelect": false
+   }
+
+   **PART B: Request Additional Context from User**
+
+   **CRITICAL**: After asking clarification questions (or if skipping them), you MUST
+   ask the user if they have additional context to provide. Use text output (not
+   AskUserQuestion) to request this.
+
+   Display this message to the user:
+
+   ---
+   📎 **Additional Context Request**
+
+   Do you have any additional context to share for this implementation?
+
+   Please provide (if available):
+   - Screenshots or mockups beyond what's in Figma
+   - Links to similar implementations or examples you want referenced
+   - External documentation (technical specs, API docs, etc.)
+   - Any other context that would help with planning
+
+   You can share:
+   - File paths to screenshots (I can read them)
+   - URLs to documentation
+   - Code repository links
+   - Or simply describe the context
+
+   Type your response or "none" to continue without additional context.
+   ---
+
+   Then WAIT for user input using a follow-up message prompt.
+
+   **IMPORTANT**: You MUST explicitly ask for this input and wait for a response.
+   Do NOT proceed without asking. Do NOT assume "No additional context provided"
+   without asking first.
+
+   Document what the user provides:
+   - Screenshots: File paths or descriptions
+   - External references: URLs and brief descriptions
+   - Code examples: Repository links or file paths
+   - Other context: Free-form text from user
+
+   If user says "none" or indicates no additional context, document:
+   "User confirmed no additional context to provide"
+
+4. Document user responses and return findings:
+
+---
+## Human Context Findings
+
+### Questions Asked
+[IF you used AskUserQuestion tool:]
+1. **[Question header]**: [Full question text]
+   - Options: [list options provided]
+
+2. **[Question header]**: [Full question text]
+   - Options: [list options provided]
+
+[IF you did NOT ask clarification questions:]
+**No clarification questions asked because**: [Explicit reason - e.g., "Issue is unambiguous with clear requirements"]
+
+[NEVER write]: "User did not provide answers to these questions"
+
+### Answers Received
+[IF you used AskUserQuestion tool:]
+1. **[Question header]**: [User's answer/selection]
+   - Rationale: [Any additional context user provided]
+
+2. **[Question header]**: [User's answer/selection]
+   - Rationale: [Any additional context user provided]
+
+[IF you did NOT ask clarification questions:]
+**No answers - clarification questions were not needed** (see explanation above)
+
+### Screenshots/Mockups Provided
+[IF user provided screenshots after being asked:]
+- Screenshot 1: [File path and description]
+- Screenshot 2: [File path and description]
+
+[IF user confirmed no screenshots:]
+**User confirmed no additional screenshots to provide**
+
+[NEVER write]: "No additional screenshots provided" (without asking first)
+
+### External References Provided
+[IF user provided external references after being asked:]
+- Reference 1: [URL and description]
+- Reference 2: [URL and description]
+
+[IF user confirmed no external references:]
+**User confirmed no external references to provide**
+
+[NEVER write]: "No external references provided" (without asking first)
+
+### Additional Context
+[IF user provided other context (code examples, descriptions, etc.):]
+- [Context item 1]
+- [Context item 2]
+
+[IF user confirmed no additional context:]
+**User confirmed no additional context to provide**
+
+### Implementation Preferences
+[Summarize user's preferences from answers and additional context]
+- Preference 1: [Brief description]
+- Preference 2: [Brief description]
+
+### Key Decisions Made
+[List the key decisions that resulted from clarifications and additional context]
+- Decision 1: [Brief description]
+- Decision 2: [Brief description]
+
+### Summary
+[1-2 sentences summarizing human input and key decisions]
+---
+
+ERROR HANDLING:
+- If user declines to answer clarification questions: Document which questions were declined, note this in "Key Decisions" as "User preferred to proceed without clarifying [topic]"
+- If user provides "Other" custom input: Document the custom response in full
+- If user provides additional context beyond options: Capture this in "Rationale" or "Additional Context"
+- If AskUserQuestion tool fails: Try once more, then proceed with note "Unable to gather clarifications due to tool error"
+- If user doesn't respond to additional context request: Wait for response, do not make assumptions
+
+IMPORTANT:
+- Always use AskUserQuestion tool with at least 2 questions (unless issue is trivial and unambiguous)
+- Maximum 4 questions to avoid user fatigue
+- Always request additional context from user (screenshots, external docs, etc.)
+- Prioritize questions that impact technical approach
+- Make questions specific and actionable
+- NEVER document "No X provided" without first asking for X
+
+TARGET OUTPUT: 2-4 KB
+```
+
+### Step 3: Consolidate Exploration Findings
+
+After all 3 exploration agents complete:
+
+1. Read outputs from each agent
+
+2. **Validate Agent 3 output** (Human Context Gatherer):
+   - Check if output contains "User did not provide answers" or "No additional screenshots provided" or "No external references provided" without "User confirmed"
+   - If found: Display warning to user: "⚠️ Warning: Agent 3 may not have properly asked for clarifications or additional context. Proceeding with available information."
+   - This indicates the agent documented assumptions instead of gathering actual human input
+
+3. Create consolidated file at: `workflow/jira-to-github/<JIRA-NUMBER>/exploration-summary.md`
+
+**Consolidation Format**:
+
+```markdown
+---
+# Exploration Summary: <JIRA-KEY>
+*Generated: <timestamp>*
+
+---
+
+## External Context
+[Paste output from External Context Explorer Agent 1]
+
+---
+
+## Codebase Patterns
+[Paste output from Codebase Pattern Explorer Agent 2]
+
+---
+
+## Human Input
+[Paste output from Human Context Gatherer Agent 3]
+
+---
+
+## Key Constraints
+[Consolidated list of ALL constraints from all agents]
+
+**Design Constraints**:
+- [Constraint from Figma]
+- [Constraint from designs]
+
+**Technical Constraints**:
+- [Constraint from Confluence]
+- [Constraint from codebase patterns]
+
+**User Preferences**:
+- [Preference from human input]
+- [Preference from human input]
+
+---
+
+## Critical Files Identified
+[Consolidated list of ALL file references from all agents]
+
+**From External Context**:
+- [Files mentioned in Confluence]
+
+**From Codebase Patterns**:
+- path/file1.ts
+- path/file2.tsx
+- path/test.spec.ts
+
+**From Human Input**:
+- [Any files user mentioned]
+
+---
+
+## Summary
+[2-3 sentences consolidating key findings across all exploration]
+
+Key Findings:
+- External: [1 sentence summary from Agent 1]
+- Patterns: [1 sentence summary from Agent 2]
+- Human: [1 sentence summary from Agent 3]
+
+---
+*Exploration completed with X/3 agents successful*
+```
+
+**Error Handling**:
+- If exploration agent fails, include error note in that section
+- Continue with available context from successful agents
+- Log errors to `workflow/jira-to-github/<JIRA-NUMBER>/errors.log`
+- Display summary: "Exploration completed with X/3 agents successful"
+
+**Target Size**: 10-15 KB consolidated file
+
+### Step 4: Spawn Planning Agent
+
+Use the Task tool to spawn a `Plan` agent with the consolidated exploration context:
+
+**Task Tool Parameters**:
+- `subagent_type`: "Plan"
+- `description`: "Generate implementation plan"
+- `model`: "sonnet" (complex planning task)
+
+**Agent Prompt**:
+```
+Create a TOKEN-OPTIMIZED implementation plan for the JIRA issue.
+
+CONTEXT FILES PROVIDED (read in this order):
+1. Exploration context: workflow/jira-to-github/*/exploration-summary.md (READ THIS FIRST)
+2. Original issue: workflow/jira-to-github/*/current-issue.md
+
+CRITICAL - Exploration Already Completed:
+You have been provided with comprehensive exploration context in `exploration-summary.md` including:
+- External documentation (Figma designs, Confluence specs)
+- Codebase patterns and reference implementations
+- Human input, clarifications, and preferences
+- Consolidated constraints and critical files
+
+Your job is to DESIGN THE IMPLEMENTATION PLAN, NOT gather more context.
+Reference the exploration findings when making decisions.
+Only ask follow-up questions if CRITICAL decisions remain unclear after reading exploration-summary.md.
+
+OPTIMIZATION GOAL: Generate plan in 15-20 KB (250-350 lines) instead of 30+ KB (700+ lines)
+- Use tables over paragraphs (60% more efficient)
+- Reference files instead of code examples (saves 3-5 KB)
+- Leverage exploration-summary.md to skip redundant searches (saves 20-30k tokens)
+
+Tasks:
+
+1. Read exploration-summary.md FIRST to understand:
+   - External context (Figma, Confluence)
+   - Codebase patterns and reference implementations
+   - Human input and clarifications
+   - Constraints and critical files
+
+2. Read current-issue.md to understand:
+   - Requirements and acceptance criteria
+   - Technical context and dependencies
+
+3. Reference exploration findings throughout plan:
+   - Cite Figma components when designing UI
+   - Follow codebase patterns identified in exploration
+   - Apply human preferences and decisions
+   - Respect constraints from exploration
+
+4. Only ask follow-up questions if:
+   - Critical implementation decision NOT covered in exploration-summary.md
+   - Technical ambiguity discovered during planning phase
+   - Limit to 1-2 questions maximum (exploration already asked 2-4)
+
+5. Generate TOKEN-OPTIMIZED implementation plan with this structure:
+
+TOKEN OPTIMIZATION RULES (CRITICAL):
+✅ DO:
+- Use tables for file changes (60% more efficient than paragraphs)
+- Reference files: "See: path/file.ts:functionName()" instead of code blocks
+- Use bullet points and brief descriptions
+- Keep testing strategy brief (detailed tests go in /test skill)
+- Single source of truth (no duplicate info across sections)
+- Reference exploration-summary.md sections instead of repeating info
+
+❌ DO NOT:
+- Include full code examples (use file references instead)
+- Write verbose paragraph explanations for each file
+- Duplicate information across sections
+- Re-search for patterns (already in exploration-summary.md)
+- Add generic team knowledge (already in exploration-summary.md)
+- Append full revision histories (use brief changelog instead)
+
+---
+# Implementation Plan: <JIRA-KEY>
+
+## Summary
+<1-2 sentence summary of the implementation approach>
+
+## Exploration Findings Applied
+<Reference key findings from exploration-summary.md that inform this plan>
+
+**External Context**:
+- Figma: [1 sentence on design approach]
+- Confluence: [1 sentence on technical specs]
+
+**Codebase Patterns**:
+- Reference implementations: [file references]
+- Utilities to leverage: [file references]
+
+**Human Decisions**:
+- [Key decision 1 from human input]
+- [Key decision 2 from human input]
+
+## Technical Approach
+<2-3 sentences describing implementation approach>
+<Reference exploration-summary.md for patterns>
+
+## Files to Change
+
+### New Files
+| File Path | Purpose | Pattern Reference |
+|-----------|---------|-------------------|
+| path/to/new-file.ts | Brief purpose | Follow: exploration-summary.md → [section] |
+| path/to/test.spec.ts | Test coverage | Follow: exploration-summary.md → Testing Patterns |
+
+### Modified Files
+| File | Changes | Key Details | Reference |
+|------|---------|-------------|-----------|
+| path/file.ts | Add enum value, new field | Brief details | See: exploration-summary.md → Codebase Patterns |
+| path/component.tsx | Add cardType prop | Brief details | Follow: path/reference.tsx:123 |
+
+**Code Reference Format** (NO full code blocks):
+- See: `src/utils/wallet.ts:isBankCard()` for pattern to follow
+- Follow: `AddCardForm.tsx` prop pattern (from exploration-summary.md)
+- Reuse: existing `addCard()` method in walletService
+- Apply: Design tokens from exploration-summary.md → Figma Designs
+
+## Implementation Steps
+1. **Type definitions** → files: wallet.ts, types.ts
+2. **UI components** → files: CardList.tsx, AddCardForm.tsx (apply Figma specs)
+3. **State management** → files: walletSlice.ts, useCardActions.ts
+4. **Testing** → files: *.test.tsx (follow patterns from exploration-summary.md)
+
+## Key Decisions
+- Pattern: <reference to exploration-summary.md or brief description>
+- Architecture: <any significant changes>
+- Dependencies: <list if adding new packages>
+- Human Preferences: <decisions from exploration-summary.md → Human Input>
+
+## Testing (Brief Overview)
+- Unit tests: [components/utils to test]
+- Integration: [flows to test]
+- Manual: [browser/UI testing]
+
+**Detailed test specs will be in /test skill output**
+**Follow testing patterns from: exploration-summary.md → Testing Patterns**
+
+## Risks & Mitigations
+| Risk | Mitigation | Source |
+|------|------------|--------|
+| Risk 1 | Brief solution | [From exploration constraints] |
+| Risk 2 | Brief solution | [From technical analysis] |
+
+**Security Considerations**:
+- [PCI/eProtect considerations if applicable]
+- [From exploration-summary.md → Confluence → Security]
+
+## Acceptance Criteria
+| AC | Implementation | Verification | Notes |
+|----|----------------|--------------|-------|
+| AC1: <criterion> | Files: x.ts, y.tsx | Test: test-name.spec.ts | [From human input] |
+| AC2: <criterion> | Files: a.ts, b.tsx | Test: test-name.spec.ts | [From Confluence] |
+
+## External References
+- Figma: [Link and key components]
+- Confluence: [Link and key specs]
+- Codebase: See exploration-summary.md → Critical Files Identified
+
+## Revision History
+*First revision - keep this section minimal*
+*If revisions occur, use this format:*
+- YYYY-MM-DD R1: <brief change description>
+- YYYY-MM-DD R2: <brief change description>
+
+**IMPORTANT**: When revising the plan:
+- Update sections above with final version
+- Add brief entry to "Revision History"
+- DO NOT append full duplicate sections
+
+---
+*Plan generated: <timestamp>*
+*Based on exploration-summary.md findings*
+---
+
+6. Save the implementation plan to: workflow/jira-to-github/<JIRA-NUMBER>/implementation-plan.md
+
+   TARGET METRICS:
+   - Target plan size: 15-20 KB (vs previous 30+ KB)
+   - Target lines: 250-350 lines (vs previous 700+ lines)
+   - Token reduction: 40-50% compared to verbose format
+   - Exploration context reuse: Reference exploration-summary.md instead of re-searching
+
+7. Display summary to user showing:
+   - Plan file location
+   - Plan file size (KB)
+   - Exploration summary size (KB)
+   - Count of files to modify
+   - Count of new files to create
+   - 1-sentence summary of technical approach
+   - Key exploration findings applied
+   - Next step: Run /review to review the implementation plan
+
+ERROR HANDLING:
+- If exploration-summary.md not found: Exit with error (exploration must complete first)
+- If user declines follow-up clarifications: Proceed with exploration context
+- Log all errors to: workflow/jira-to-github/<JIRA-NUMBER>/errors.log
+```
+
+### Step 5: Monitor and Report
+
+After all agents complete:
+
+1. Display summary to user:
+
+```
+✓ Exploration completed (3 agents)
+  - External Context: [X KB] - [Figma: Y/N, Confluence: Y/N]
+  - Codebase Patterns: [X KB] - [Reference impls: N, Utilities: N]
+  - Human Input: [X KB] - [Questions: N, Decisions: N]
+  - Consolidated: exploration-summary.md ([X KB])
+
+✓ Implementation plan generated
+  - Location: workflow/jira-to-github/<JIRA-NUMBER>/implementation-plan.md
+  - Size: [X KB] ([X lines])
+  - Files to modify: [N]
+  - New files: [N]
+  - Approach: [1-sentence summary]
+
+Key findings applied:
+  - [Key finding 1 from exploration]
+  - [Key finding 2 from exploration]
+
+Next step: Run /review to review the implementation plan
+```
+
+2. If any exploration agents failed:
+   - Display: "⚠ Exploration completed with X/3 agents successful"
+   - List which agents failed and why
+   - Note that plan was generated with partial exploration context
+
+## Error Handling
+
+If errors occur during any phase:
+
+### Phase 1: Exploration Errors
+- **Agent 1 (External Context) fails**: Continue with Agents 2 & 3, note missing external context
+- **Agent 2 (Codebase Patterns) fails**: Continue with Agents 1 & 3, note missing pattern references
+- **Agent 3 (Human Context) fails**: Continue with Agents 1 & 2, proceed without clarifications
+- Log all errors to `workflow/jira-to-github/<JIRA-NUMBER>/errors.log`
+
+### Phase 2: Consolidation Errors
+- **exploration-summary.md write fails**: Exit with error, cannot proceed to planning
+- **Partial exploration data**: Create summary with available agent outputs
+
+### Phase 3: Planning Errors
+- **exploration-summary.md not found**: Exit with error message
+- **Planning agent fails**: Report failure to user, DO NOT retry yourself
+
+Common errors:
+- **No JIRA analysis found**: Run `/pull` first
+- **Figma access denied**: Agent 1 returns empty Figma section, continues
+- **Confluence access denied**: Agent 1 returns empty Confluence section, continues
+- **User declined clarifications**: Agent 3 documents this, planning proceeds with assumptions
+
+## Token Optimization Summary
+
+This multi-phase approach optimizes tokens through:
+
+1. **Parallel exploration** (saves time, not tokens directly)
+2. **Targeted context gathering** (saves 20-30k tokens):
+   - Check CLAUDE.md first (Agent 2)
+   - Targeted searches only (Agent 2)
+   - Fetch external docs only when linked (Agent 1)
+3. **Context consolidation** (saves 10-15k tokens):
+   - Planning agent references exploration-summary.md instead of re-searching
+   - Single source of truth for patterns and constraints
+4. **Efficient plan format** (saves 15-20k tokens):
+   - Tables instead of paragraphs
+   - File references instead of code blocks
+   - No duplicate information
+
+**Total token budget**:
+- Exploration phase: ~30-35 KB (3 agents + consolidation)
+- Planning phase: ~15-20 KB (references exploration, no re-searching)
+- **Total**: 45-55 KB (vs 60-80 KB in old approach)
+
+## Examples
+
+*Examples section can be added after testing with real JIRA issues*
