@@ -149,27 +149,6 @@ Create a branch details document:
 - **JIRA Issue**: <JIRA-KEY>
 - **Created From**: <DEFAULT_BRANCH>
 - **Created At**: <timestamp>
-
-## JIRA Summary
-
-<Issue summary>
-
-## Implementation Plan
-
-See: `workflow/jira-to-github/<JIRA-NUMBER>/implementation-plan.md`
-
-## Branch Naming Convention
-
-Format: `dcppay-<JIRA-number>-<short-title>`
-
-Example: `dcppay-17270-eprotect-error-code`
-
-- `dcppay`: Team prefix (Detective Panda)
-- `17270`: JIRA issue number
-- `eprotect-error-code`: Short descriptive title
-
----
-*Branch created: <timestamp>*
 ```
 
 Save to:
