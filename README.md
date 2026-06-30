@@ -1,7 +1,5 @@
 # AI Agent for Wallet Web Development
 
-**About:** Claude plugin orchestrating spec-to-code automation workflow, enabling developers to leverage Claude Skills for productivity.
-
 An agentic platform powered by Claude Code that serves as an AI orchestrator for spec-driven development. This plugin serves dedicated Claude Skills that automates the complete JIRA-to-GitHub workflow with human-in-the-loop planning, architectural decision-making, and spec-to-code transformation capabilities, integrated with Atlassian JIRA, Confluence, and Figma.
 
 ## Overview
