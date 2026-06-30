@@ -1,13 +1,14 @@
-# Wallet Web Developer Agent
+# AI Agent for Wallet Web Development
 
-A Claude Code plugin for the Detective Panda team that automates the JIRA-to-GitHub development workflow with human-in-the-loop planning, architectural decision-making, and comprehensive integration with Atlassian JIRA, Confluence, and Figma.
+**About:** Claude plugin orchestrating spec-to-code automation workflow, enabling developers to leverage Claude Skills for productivity.
+
+An agentic platform powered by Claude Code that serves as an AI orchestrator for spec-driven development. This plugin serves dedicated Claude Skills that automates the complete JIRA-to-GitHub workflow with human-in-the-loop planning, architectural decision-making, and spec-to-code transformation capabilities, integrated with Atlassian JIRA, Confluence, and Figma.
 
 ## Overview
 
-This plugin provides a complete automated workflow for:
-- Auto-detecting the target repo and loading repo-specific context
-- Analyzing JIRA issues and fetching Confluence documentation
-- Exploring external context (Figma designs, Confluence specs)
+This AI orchestrator provides an agentic platform for spec-driven development with:
+- Pull and Analyze JIRA issues
+- Exploring external context (JIRA Attachments, Figma designs, Confluence specs)
 - Gathering codebase patterns and human input
 - Designing implementation plans with architectural choices
 - Creating development branches with team naming conventions
