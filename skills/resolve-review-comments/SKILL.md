@@ -3,7 +3,7 @@ disable-model-invocation: false
 argument-hint: [PR-NUMBER or PR-URL]
 ---
 
-# Review Comments Skill
+# Resolve Review Comments Skill
 
 ## Purpose
 
@@ -13,13 +13,13 @@ Fetch, analyze, group, and resolve code review comments from GitHub PRs. Impleme
 
 ```bash
 # Auto-detect PR from workflow
-/review-comments
+/resolve-review-comments
 
 # Specify PR number
-/review-comments 123
+/resolve-review-comments 123
 
 # Specify PR URL
-/review-comments https://github.com/owner/repo/pull/123
+/resolve-review-comments https://github.com/owner/repo/pull/123
 ```
 
 (Can be run after `/push` or standalone for any PR)
@@ -158,7 +158,7 @@ Total: <count> comments from <n> reviewers
 
 **Save summary** to:
 ```
-workflow/jira-to-github/<JIRA-NUMBER>/review-comments-summary.md
+workflow/jira-to-github/<JIRA-NUMBER>/resolve-review-comments-summary.md
 ```
 
 ### Step 4: Display Summary and Categorize
@@ -259,7 +259,7 @@ Use Task tool:
   You are implementing code changes to address PR review comments.
 
   Context files:
-  - workflow/jira-to-github/<JIRA-NUMBER>/review-comments-summary.md
+  - workflow/jira-to-github/<JIRA-NUMBER>/resolve-review-comments-summary.md
   - workflow/jira-to-github/<JIRA-NUMBER>/implementation-log.md
 
   Comments to address:
@@ -463,7 +463,7 @@ Create or append to resolution log:
 
 Save to:
 ```
-workflow/jira-to-github/<JIRA-NUMBER>/review-comments-resolution.md
+workflow/jira-to-github/<JIRA-NUMBER>/resolve-review-comments-resolution.md
 ```
 
 ### Step 11: Ask About Pushing Changes
@@ -541,7 +541,7 @@ URL: <PR-URL>
 [If validation run]
 ✓ Validation passed - all tests green
 
-Resolution log: workflow/jira-to-github/<JIRA-NUMBER>/review-comments-resolution.md
+Resolution log: workflow/jira-to-github/<JIRA-NUMBER>/resolve-review-comments-resolution.md
 
 [If pending comments]
 ⚠️  <count> comments still pending - see resolution log for details
@@ -639,14 +639,14 @@ This skill works with the JIRA-to-GitHub workflow:
 /validate             # Run validation
 /push                 # Create PR
 # → Code review happens on GitHub
-/review-comments      # Address review feedback ← THIS SKILL
+/resolve-review-comments      # Address review feedback ← THIS SKILL
 /validate             # Re-validate after fixes
 # → Push updated code (prompted by skill)
 ```
 
 **Standalone usage**:
 ```bash
-/review-comments 456  # Address comments on PR #456
+/resolve-review-comments 456  # Address comments on PR #456
 ```
 
 ## Comment Categories
@@ -730,7 +730,7 @@ Comment 2: "@reviewer2: This should be const"
 
 **Example 1: Questions only**
 ```bash
-/review-comments
+/resolve-review-comments
 # → Fetches 3 questions from reviewers
 # → Proposes answers for each
 # → User selects responses
@@ -741,7 +741,7 @@ Comment 2: "@reviewer2: This should be const"
 
 **Example 2: Code changes + validation**
 ```bash
-/review-comments 123
+/resolve-review-comments 123
 # → Fetches 5 code change requests
 # → Groups 2 similar comments
 # → Spawns sub-agent to implement
@@ -752,7 +752,7 @@ Comment 2: "@reviewer2: This should be const"
 
 **Example 3: Mixed comments**
 ```bash
-/review-comments
+/resolve-review-comments
 # → Fetches 10 comments (3 questions, 5 changes, 2 nitpicks)
 # → User chooses to address blocking issues first
 # → Implements 2 security fixes
@@ -763,7 +763,7 @@ Comment 2: "@reviewer2: This should be const"
 
 **Example 4: Iterative reviews (Round 2)**
 ```bash
-/review-comments
+/resolve-review-comments
 # → Finds existing review-comments-resolution.md
 # → Detects this is Round 2
 # → Fetches new comments since last resolution
