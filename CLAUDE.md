@@ -20,11 +20,20 @@ The standard development workflow follows these sequential steps:
 /test               # Write unit tests
 /validate           # Run tests and validation
 /push               # Push to GitHub and create PR
+# → Wait for code review feedback from reviewers
+/resolve-review-comments  # Address review comments (run when comments received)
+/validate           # Re-validate after fixes
+# → Push updated code (prompted by resolve-review-comments skill)
 ```
 
 Full orchestrated workflow:
 ```bash
-/jira-to-github <JIRA-KEY>  # Runs entire workflow with approval checkpoints
+/jira-to-github <JIRA-KEY>  # Runs entire workflow with approval checkpoints (up to PR creation)
+```
+
+After PR creation and receiving review comments:
+```bash
+/resolve-review-comments    # Standalone skill to address reviewer feedback
 ```
 
 ## Architecture

@@ -439,7 +439,10 @@ URL: <JIRA-URL>
 
 PR details saved to: workflow/jira-to-github/<JIRA-NUMBER>/pr-details.md
 
-Next step (optional): Run /update-jira to update JIRA issue status
+Next steps:
+1. Wait for code review feedback from reviewers
+2. Run /resolve-review-comments to address review comments (when received)
+3. (Optional) Run /update-jira to update JIRA issue status
 ```
 
 ## Error Handling

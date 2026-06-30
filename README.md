@@ -15,6 +15,7 @@ This plugin provides a complete automated workflow for:
 - Writing comprehensive unit tests
 - Running repo-specific validation commands
 - Creating pull requests with repo-specific templates
+- Addressing code review comments with automated fixes and responses
 
 **Supported repositories:**
 - `krogertechnology/esperanto`
@@ -50,15 +51,17 @@ Run the complete workflow:
 
 Or run individual steps:
 ```bash
-/pull DRT-17270      # Analyze JIRA issue
-/explore             # Gather context from all sources
-/plan                # Design implementation with architectural options
-/review              # Review and approve/revise plan
-/branch              # Create development branch
-/code                # Implement the changes
-/test                # Write unit tests
-/validate            # Run tests and validation
-/push                # Push code and create PR
+/pull DRT-17270            # Analyze JIRA issue
+/explore                   # Gather context from all sources
+/plan                      # Design implementation with architectural options
+/review                    # Review and approve/revise plan
+/branch                    # Create development branch
+/code                      # Implement the changes
+/test                      # Write unit tests
+/validate                  # Run tests and validation
+/push                      # Push code and create PR
+# → Wait for code review feedback from reviewers
+/resolve-review-comments   # Address review comments (when received)
 ```
 
 ## Skills Reference
@@ -279,7 +282,54 @@ Pushes code to GitHub and creates pull request using repo-specific PR template.
 
 ---
 
-### 10. `/update-jira` - Update JIRA Status
+### 10. `/resolve-review-comments [PR-NUMBER or PR-URL]` - Address Review Comments
+
+Fetches, analyzes, and resolves code review comments from GitHub PRs. Implements fixes, responds to questions, and updates PR threads.
+
+**What it does:**
+- Auto-detects PR from workflow state (pr-details.md) or accepts PR number/URL
+- Fetches review comments and threads via GitHub MCP
+- Groups similar comments and removes duplicates
+- Categorizes: Questions, Code Changes, Nitpicks, Blocking Issues
+- Proposes answers to questions (user selects responses)
+- Spawns sub-agent to implement code changes
+- Optionally runs /validate after implementing changes
+- Posts responses to GitHub PR comments
+- Marks threads as resolved (with user confirmation)
+- Commits and pushes changes (with user approval)
+- Tracks resolution progress in workflow directory
+
+**Prerequisites:** PR must exist (typically created by `/push`)
+
+**Output:**
+- `workflow/jira-to-github/<JIRA-NUMBER>/resolve-review-comments-summary.md`
+- `workflow/jira-to-github/<JIRA-NUMBER>/resolve-review-comments-resolution.md`
+
+**Usage modes:**
+```bash
+/resolve-review-comments                                      # Auto-detect PR from workflow
+/resolve-review-comments 123                                  # Specify PR number
+/resolve-review-comments https://github.com/org/repo/pull/456 # Specify PR URL
+```
+
+**Iterative review support:** Can be run multiple times to address subsequent rounds of review feedback.
+
+**Example workflow:**
+```bash
+# After /push creates PR and reviewers leave comments
+/resolve-review-comments
+# → Fetches 8 comments from 3 reviewers
+# → Groups similar comments
+# → User selects responses to questions
+# → Implements code changes
+# → Posts responses to GitHub
+# → Resolves threads
+# → Pushes updated code
+```
+
+---
+
+### 11. `/update-jira` - Update JIRA Status
 
 Updates JIRA issue status and adds comments.
 
@@ -290,7 +340,7 @@ Updates JIRA issue status and adds comments.
 
 ---
 
-### 11. `/jira-to-github <JIRA-KEY>` - Full Orchestrated Workflow
+### 12. `/jira-to-github <JIRA-KEY>` - Full Orchestrated Workflow
 
 Runs the complete workflow from JIRA analysis to PR creation with approval checkpoints.
 
@@ -349,15 +399,19 @@ All workflow state is stored in:
 
 ```
 workflow/jira-to-github/<JIRA-NUMBER>/
-├── target-repo.md             # Detected repo identity, path, and profile pointer
-├── current-issue.md           # JIRA analysis
-├── exploration-summary.md     # Consolidated exploration context
-├── implementation-plan.md     # Implementation plan
-├── review-log.md             # Plan review history
-├── dev-branch.md             # Branch information
-├── implementation-log.md     # Code changes
-├── unit-tests.md             # Test coverage
-└── errors.log                # Error log
+├── target-repo.md                        # Detected repo identity, path, and profile pointer
+├── current-issue.md                      # JIRA analysis
+├── exploration-summary.md                # Consolidated exploration context
+├── implementation-plan.md                # Implementation plan
+├── review-log.md                        # Plan review history
+├── dev-branch.md                        # Branch information
+├── implementation-log.md                # Code changes
+├── unit-tests.md                        # Test coverage
+├── validation-results.md                # Validation results
+├── pr-details.md                        # PR information (created by /push)
+├── resolve-review-comments-summary.md   # Review comments analysis (created by /resolve-review-comments)
+├── resolve-review-comments-resolution.md # Resolution tracking (created by /resolve-review-comments)
+└── errors.log                           # Error log
 ```
 
 ### Repo Context Loading
@@ -455,6 +509,34 @@ The `/explore` skill launches 3-4 agents **in parallel** for maximum efficiency:
 # Continue workflow
 /branch
 /code
+```
+
+### Example 4: Complete Workflow with Review Comments
+
+```bash
+# Initial development
+/jira-to-github DRT-17270
+# → Completes through PR creation (#123)
+
+# Wait for code review feedback (happens on GitHub)
+# Reviewers leave 8 comments on PR #123
+
+# Address review comments
+/resolve-review-comments
+# → Auto-detects PR #123 from workflow
+# → Fetches and groups 8 comments from 3 reviewers
+# → Categorizes: 2 questions, 4 code changes, 2 nitpicks
+# → User selects responses to questions
+# → Implements code changes via sub-agent
+# → Validates changes
+# → Posts responses to GitHub
+# → Resolves threads
+# → Pushes updated code
+
+# If reviewers leave more comments (Round 2)
+/resolve-review-comments
+# → Detects Round 2, appends to resolution log
+# → Addresses new feedback
 ```
 
 ## MCP Server Configuration

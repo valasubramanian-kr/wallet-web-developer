@@ -424,9 +424,10 @@ Workflow Summary:
 
 Next Steps:
 1. Monitor PR for CI/CD checks
-2. Address reviewer feedback
-3. Merge when approved
-4. Optional: Run /update-jira to update JIRA
+2. Wait for code review feedback from reviewers
+3. Run /resolve-review-comments to address review comments (when received)
+4. Merge when approved
+5. Optional: Run /update-jira to update JIRA
 
 Workflow artifacts saved to:
 workflow/jira-to-github/<JIRA-KEY>/
