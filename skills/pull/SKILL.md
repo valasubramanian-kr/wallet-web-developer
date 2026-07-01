@@ -182,13 +182,27 @@ Tasks:
 
    - Only if credentials are configured:
      a. Parse mcp__atlassian__getJiraIssue response for attachment data (fields.attachment array)
-     b. If attachments exist, download using Bash tool with authenticated curl:
-        curl -L \
-             -u "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
-             -H "Accept: application/octet-stream" \
-             -o "<REPO-PATH>/workflow/jira-to-github/<JIRA-NUMBER>/attachments/<filename>" \
-             "<download-url>"
-     c. If download fails, document in <REPO-PATH>/workflow/jira-to-github/<JIRA-NUMBER>/errors.log
+     b. Extract JIRA base URL from the MCP response (.self field) using pattern matching:
+        JIRA_BASE_URL=$(echo "$JIRA_RESPONSE" | jq -r '.self' | sed -E 's|(https?://[^/]+)/.*|\1|')
+     c. If attachments exist, download using Bash tool with authenticated API endpoint:
+        # Parse attachment metadata
+        echo "$JIRA_RESPONSE" | jq -c '.fields.attachment[]' | while read -r attachment; do
+          ATTACH_ID=$(echo "$attachment" | jq -r '.id')
+          FILENAME=$(echo "$attachment" | jq -r '.filename')
+
+          # Download using authenticated endpoint
+          curl -L -f -s -S \
+               -u "${ATLASSIAN_EMAIL}:${ATLASSIAN_API_TOKEN}" \
+               -o "${REPO_PATH}/workflow/jira-to-github/${JIRA_NUMBER}/attachments/${FILENAME}" \
+               "${JIRA_BASE_URL}/rest/api/3/attachment/content/${ATTACH_ID}"
+
+          # Check download status
+          if [ $? -ne 0 ]; then
+            echo "❌ Failed to download: ${FILENAME}" >> "${REPO_PATH}/workflow/jira-to-github/${JIRA_NUMBER}/errors.log"
+            echo "   Error: HTTP error from JIRA API" >> "${REPO_PATH}/workflow/jira-to-github/${JIRA_NUMBER}/errors.log"
+          fi
+        done
+     d. If download fails, document in <REPO-PATH>/workflow/jira-to-github/<JIRA-NUMBER>/errors.log
 
    - Filter by type (only if processing attachments):
      ✅ Images: .png, .jpg, .jpeg, .gif, .svg, .webp
@@ -196,8 +210,9 @@ Tasks:
      ❌ Skip: Archives (.zip, .tar, .gz), executables (.exe, .sh, .bat), files >10MB
 
    - Error handling:
-     - If download fails with 401/403: Log "Authentication failed - verify API token is valid"
-     - If download fails with other errors: Log to errors.log and continue
+     - curl flags: -f (fail on HTTP errors), -s (silent), -S (show errors), -L (follow redirects)
+     - If download fails: Log "Failed to download: <filename>" with "HTTP error from JIRA API" to errors.log
+     - Continue processing remaining attachments even if one fails
      - If no attachments: Skip section silently (no error)
      - Graceful degradation: Continue workflow even if all downloads fail
 

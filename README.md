@@ -33,6 +33,15 @@ New repos can be added by creating a profile in `context/repos/`.
    - Figma (design file access)
    - GitHub (via gh CLI)
 3. **Git repository** initialized with remote access
+4. **Atlassian API Token** (optional but recommended for attachment downloads):
+   - Generate token at: https://id.atlassian.com/manage-profile/security/api-tokens
+   - Set environment variables:
+     ```bash
+     export ATLASSIAN_EMAIL="your-email@company.com"
+     export ATLASSIAN_API_TOKEN="your-api-token-here"
+     ```
+   - Add to shell profile (`~/.zshrc` or `~/.bashrc`) to persist across sessions
+   - Required for `/pull` skill to download JIRA attachments (screenshots, PDFs, documents)
 
 ### Installation
 
