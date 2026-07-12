@@ -77,7 +77,6 @@
       "mcp__github__pull_request_review_write",
       "mcp__plugin_wallet-web-developer_github__add_reply_to_pull_request_comment",
       "mcp__plugin_wallet-web-developer_github__pull_request_review_write",
-      
       "Bash(for dir in /Users/thw6774/Documents/repos/wallet-web-developer/skills/*/)",
       "Bash(do ls -la \"$dir\")",
       "Bash(done)"
@@ -94,5 +93,8 @@
     "atlassian",
     "github",
     "figma"
-  ]
+  ],
+  "enabledPlugins": {
+    "cis-secure-coding-standard@kroger-marketplace": true
+  }
 }

@@ -72,6 +72,14 @@ Or run individual steps:
 /resolve-review-comments   # Address review comments (when received)
 ```
 
+## Workflow Diagram
+
+The complete Spec-to-Code Agentic Development workflow is built with 9 stages and 5 human-in-the-loop decision points:
+
+![JIRA-to-GitHub Workflow](./skills/jira-to-github/jira-to-github-workflow.svg)
+
+The **Plan → Review → Code Loop** (Stages 3-4) allows unlimited iterations until the implementation plan is approved.
+
 ## Skills Reference
 
 ### 1. `/pull <JIRA-KEY>` - JIRA Issue Analysis
