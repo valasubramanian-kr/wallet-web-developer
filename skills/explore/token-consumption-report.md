@@ -208,6 +208,11 @@ Can you provide a summary of token consumption and efficiency report of the last
     - Agent 2 could use model: haiku flag more aggressively
     - Potential savings: 15-20k tokens for simple tasks
 
+  → Could Improve:
+    - Agent 2 could potentially use more aggressive file:line references vs descriptions
+    - Consider caching common CLAUDE.md patterns across sessions
+    - Explore using Haiku for even faster/cheaper codebase searches
+
   ---
   Summary
 
