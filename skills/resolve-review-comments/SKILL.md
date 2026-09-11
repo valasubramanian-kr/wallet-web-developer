@@ -261,12 +261,32 @@ Use Task tool:
   Context files:
   - workflow/jira-to-github/<JIRA-NUMBER>/resolve-review-comments-summary.md
   - workflow/jira-to-github/<JIRA-NUMBER>/implementation-log.md
+  - workflow/jira-to-github/<JIRA-NUMBER>/target-repo.md
+
+  CODEGRAPH INTEGRATION:
+  When the target repo has a `.codegraph/` directory, use `codegraph_explore` MCP tool to understand code before making changes:
+
+  Check availability:
+  ```bash
+  REPO_PATH=$(grep 'Repository Path:' workflow/jira-to-github/*/target-repo.md | cut -d':' -f2 | xargs)
+  [ -d \"$REPO_PATH/.codegraph\" ] && echo \"✓ CodeGraph available\" || echo \"ℹ Using Read\"
+  ```
+
+  Use CodeGraph to:
+  - Understand current implementation before making changes
+  - Find related code that may need updates
+  - Trace dependencies and impact of changes
+  - Locate patterns to follow for consistency
+
+  Example: codegraph_explore(query: \"validation submitCard error handling\", projectPath: \"<repo-path>\")
+
+  Fallback: If CodeGraph NOT available, use Read tool.
 
   Comments to address:
   [List of comments with file paths, line numbers, and requested changes]
 
   For each comment:
-  1. Read the file and understand current implementation
+  1. Read/explore the file and understand current implementation
   2. Make the requested change
   3. Verify change doesn't break existing functionality
   4. Update related tests if needed

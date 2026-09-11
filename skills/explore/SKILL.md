@@ -190,6 +190,34 @@ CONTEXT FILES:
 
 OPTIMIZATION GOAL: Use file:function references, NOT code examples. Target 4-6 KB output.
 
+CODEGRAPH INTEGRATION (PRIMARY TOOL):
+When target repo has a `.codegraph/` directory, use `codegraph_explore` MCP tool as your PRIMARY method for code understanding:
+
+1. Check if CodeGraph is available:
+   ```bash
+   REPO_PATH=$(grep "Repository Path:" workflow/jira-to-github/*/target-repo.md | cut -d':' -f2 | xargs)
+   [ -d "$REPO_PATH/.codegraph" ] && echo "✓ CodeGraph available" || echo "ℹ Using Grep/Glob/Read"
+   ```
+
+2. If CodeGraph available, use `codegraph_explore` for:
+   - Finding symbols, functions, classes by name
+   - Understanding how features work
+   - Tracing call paths and dependencies
+   - Locating component relationships
+
+   Example:
+   ```
+   codegraph_explore(
+     query: "isBankCard AddCardForm useWalletActions",
+     projectPath: "<absolute-repo-path-from-target-repo.md>"
+   )
+   ```
+
+3. If CodeGraph NOT available, fall back to Grep/Glob/Read tools
+
+CodeGraph returns verbatim line-numbered source + call paths in ONE call (vs. multiple grep/read cycles).
+This dramatically reduces token usage and tool calls.
+
 Tasks:
 
 1. Read `target-repo.md` to find the repo path and profile:
@@ -214,13 +242,18 @@ Tasks:
 
 3. Based on issue type, perform targeted searches ONLY:
 
-   DO targeted searches like:
+   **If CodeGraph available**: Use one `codegraph_explore` call with specific symbols:
+   ✅ Specific symbols: "isBankCard useWalletActions AddCardForm CardList"
+   ✅ Files mentioned in current-issue.md
+   ✅ Natural language: "how does card validation work in AddCardForm"
+
+   **If CodeGraph NOT available**: Use targeted Grep/Glob searches:
    ✅ Specific files mentioned in current-issue.md
    ✅ Pattern names (e.g., "isBankCard", "useWalletActions")
    ✅ Component names (e.g., "AddCardForm.tsx", "CardList.tsx")
    ✅ One test example file (e.g., "CardList.test.tsx")
 
-   AVOID broad searches like:
+   **AVOID** (regardless of tool):
    ❌ Generic terms: "card", "wallet", "error", "validation"
    ❌ Patterns already documented in repo CLAUDE.md or module context file
    ❌ Multiple reference implementations (find 1-2 max)

@@ -103,6 +103,33 @@ Before writing tests, load repo-specific testing patterns:
 5. Apply these patterns throughout test writing (test file naming, mock strategy, framework usage)
 6. If `target-repo.md` is not found, fall back to patterns discovered during codebase exploration
 
+CODEGRAPH INTEGRATION:
+When the target repo has a `.codegraph/` directory, use `codegraph_explore` MCP tool to find test patterns and understand code being tested:
+
+**Check CodeGraph availability**:
+```bash
+REPO_PATH=$(grep "Repository Path:" workflow/jira-to-github/*/target-repo.md | cut -d':' -f2 | xargs)
+[ -d "$REPO_PATH/.codegraph" ] && echo "✓ CodeGraph available" || echo "ℹ Using Read/Grep"
+```
+
+**When to use CodeGraph**:
+- Finding existing test files and patterns (query: "test.tsx spec.ts testing patterns")
+- Understanding code being tested before writing tests
+- Locating mock utilities and test helpers
+- Finding component/function dependencies for comprehensive test coverage
+
+**Example usage**:
+```
+codegraph_explore(
+  query: "AddCardForm.test.tsx useWalletActions.spec.ts mock-utils",
+  projectPath: "<absolute-repo-path-from-target-repo.md>"
+)
+```
+
+Returns test patterns + code structure in ONE call (vs. multiple searches).
+
+**Fallback**: If CodeGraph NOT available, use Grep/Glob/Read for finding test patterns
+
 Tasks:
 
 1. Check for previous test implementation:

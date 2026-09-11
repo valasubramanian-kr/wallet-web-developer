@@ -94,6 +94,33 @@ Before implementing, load repo-specific coding patterns:
 5. Apply these patterns throughout implementation (coding style, imports, naming, file organization)
 6. If `target-repo.md` is not found, fall back to patterns described in the implementation plan
 
+CODEGRAPH INTEGRATION:
+When the target repo has a `.codegraph/` directory, use `codegraph_explore` MCP tool as your PRIMARY method for understanding existing code:
+
+**Check CodeGraph availability**:
+```bash
+REPO_PATH=$(grep "Repository Path:" workflow/jira-to-github/*/target-repo.md | cut -d':' -f2 | xargs)
+[ -d "$REPO_PATH/.codegraph" ] && echo "✓ CodeGraph available" || echo "ℹ Using Read/Grep"
+```
+
+**When to use CodeGraph**:
+- Understanding how existing components/functions work before modifying them
+- Finding where functionality is implemented
+- Tracing dependencies and call paths for impact analysis
+- Locating related code that needs updates
+
+**Example usage**:
+```
+codegraph_explore(
+  query: "AddCardForm submitCard validation error handling",
+  projectPath: "<absolute-repo-path-from-target-repo.md>"
+)
+```
+
+Returns verbatim line-numbered source + call paths in ONE call (vs. multiple Read cycles).
+
+**Fallback**: If CodeGraph NOT available, use Read/Grep tools as usual
+
 Tasks:
 
 1. Check for previous implementation:

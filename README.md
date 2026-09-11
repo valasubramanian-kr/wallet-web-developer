@@ -581,6 +581,78 @@ Required MCP servers in `.mcp.json`:
 }
 ```
 
+## CodeGraph Integration
+
+This plugin integrates with [CodeGraph](https://github.com/colbymchenry/codegraph) - a pre-indexed code knowledge graph that dramatically reduces token usage and improves code understanding. CodeGraph provides 100% local code analysis with auto-sync on changes.
+
+### Installation and Setup
+
+**One-time installation** (for this plugin):
+
+1. **Install CodeGraph CLI globally**:
+   ```bash
+   npm install -g codegraph
+   ```
+
+2. **Verify MCP Server Configuration** (already in `.mcp.json`):
+   ```json
+   {
+     "mcpServers": {
+       "codegraph": {
+         "type": "stdio",
+         "command": "codegraph",
+         "args": ["serve", "--mcp"]
+       }
+     }
+   }
+   ```
+
+**Per-repository initialization** (required for each target repo):
+
+Each target repository needs a one-time CodeGraph index initialization:
+
+```bash
+# Navigate to your target repository (e.g., esperanto, wallet-web)
+cd /path/to/esperanto
+
+# Initialize CodeGraph index (creates .codegraph/ directory)
+codegraph init
+
+# The index auto-updates on file changes - no manual re-indexing needed
+```
+
+**Verification**:
+```bash
+# Check if repo is indexed
+ls -la .codegraph/
+
+# If .codegraph/ exists → Skills will use CodeGraph
+# If not → Skills fall back to Grep/Glob/Read
+```
+
+### How Skills Use CodeGraph
+
+When a target repo has `.codegraph/` directory, the following skills automatically use `codegraph_explore` MCP tool:
+
+1. **`/explore`** - Codebase Pattern Explorer finds reference implementations in one call
+2. **`/code`** - Implementation agent understands existing code before modifications
+3. **`/test`** - Test writing agent finds test patterns and understands code structure
+4. **`/resolve-review-comments`** - Review fixes agent traces dependencies for impact analysis
+
+**Benefits**:
+- **Massive token savings**: One `codegraph_explore` call replaces 5-10 Grep/Read cycles
+- **Better context**: Returns verbatim line-numbered source + call paths + dependency graphs
+- **Follows dynamic dispatch**: Traces relationships that grep can't find
+- **30+ languages supported**: Works across TypeScript, JavaScript, Python, Go, Rust, and more
+- **Graceful fallback**: Skills automatically use Grep/Glob/Read if CodeGraph unavailable
+
+### Important Notes
+
+- Each target repo (esperanto, hosted-payment-page, etc.) needs its own `codegraph init`
+- The index syncs automatically on code changes
+- Optional: Add `.codegraph/` to `.gitignore` (no need to commit index)
+- Skills automatically detect and use CodeGraph when available
+
 ## Permissions Configuration
 
 The plugin ships with a pre-configured `.claude/settings.local.json` that defines all permissions required by the workflow skills. Permissions are organized into groups:

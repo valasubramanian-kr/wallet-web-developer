@@ -132,6 +132,58 @@ Results are consolidated into `exploration-summary.md` as single source of truth
 - Implementation plan: 15-20 KB
 - Review log: 6.5-7 KB
 
+## CodeGraph Integration
+
+**Critical**: When working in target repositories indexed by CodeGraph (`.codegraph/` directory exists), use `codegraph_explore` MCP tool as the **PRIMARY** method for code understanding:
+
+### When to Use CodeGraph
+
+Use **BEFORE** Grep/Glob/Read when you need to:
+- Understand how a feature works
+- Find where functionality is implemented
+- Trace call paths and dependencies
+- Locate symbols, functions, or classes
+- Understand component relationships
+
+### Usage Pattern
+
+```
+codegraph_explore(
+  query: "symbol names, file names, or natural language question",
+  projectPath: "/absolute/path/to/target/repo"
+)
+```
+
+**Returns**: Verbatim line-numbered source + call paths + dependency graph (one call vs. grep/read loop)
+
+### Token Efficiency Benefits
+
+- **One call replaces**: Multiple Grep → Glob → Read cycles
+- **Automatic context**: Call paths and relationships included
+- **Precise results**: Follows dynamic dispatch that grep misses
+- **30+ languages supported**: Works across the entire codebase
+
+### Conditional Logic
+
+```bash
+# Check if CodeGraph is available in target repo
+if [ -d "/path/to/target-repo/.codegraph" ]; then
+  # Use codegraph_explore MCP tool
+else
+  # Fall back to Grep/Glob/Read
+fi
+```
+
+### Skills That Should Use CodeGraph
+
+Priority skills for CodeGraph integration:
+1. `/explore` - Codebase Pattern Explorer sub-agent
+2. `/code` - Implementation analysis sub-agent
+3. `/test` - Test pattern discovery sub-agent
+4. `/resolve-review-comments` - Code understanding for fixes
+
+**Note**: Sub-agents spawned by these skills should receive explicit CodeGraph instructions in their prompts.
+
 ## MCP Server Configuration
 
 Required MCP servers (configured in `.mcp.json`):
