@@ -1,4 +1,6 @@
 ---
+name: test
+description: Write comprehensive unit tests for implemented code following project-specific testing patterns. Must be run after /code.
 disable-model-invocation: false
 ---
 

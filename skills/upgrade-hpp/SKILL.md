@@ -1,4 +1,6 @@
 ---
+name: upgrade-hpp
+description: Automate HPP version upgrade to Esperanto by extracting review version from HPP PR and creating upgrade PR in Esperanto. Optionally takes HPP PR number as argument.
 disable-model-invocation: false
 argument-hint: [HPP-PR-NUMBER]
 ---

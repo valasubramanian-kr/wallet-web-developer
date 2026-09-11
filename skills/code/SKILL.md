@@ -1,4 +1,6 @@
 ---
+name: code
+description: Execute the implementation plan and write code following project-specific patterns. Must be run after /branch. Supports re-running after plan updates.
 disable-model-invocation: false
 ---
 

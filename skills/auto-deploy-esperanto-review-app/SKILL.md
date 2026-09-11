@@ -1,4 +1,6 @@
 ---
+name: auto-deploy-esperanto-review-app
+description: Automate deployment of HPP review versions to Esperanto QA stage environment by extracting review version from HPP PR and creating/updating Esperanto PR. Optionally takes HPP PR number.
 disable-model-invocation: false
 argument-hint: [HPP-PR-NUMBER]
 ---

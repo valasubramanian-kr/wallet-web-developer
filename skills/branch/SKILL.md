@@ -1,4 +1,6 @@
 ---
+name: branch
+description: Create development branch with standardized naming convention (dcppay-<number>-<title>). Must be run after /plan (approved plan recommended).
 disable-model-invocation: false
 ---
 

@@ -1,9 +1,13 @@
 ---
+name: review
+description: Provide human-in-the-loop feedback on implementation plan. Accept review comments, questions, or approval. Supports unlimited iterations. Can be run after /plan or /code.
 disable-model-invocation: false
 argument-hint: <review-comments-or-questions>
 ---
 
-# Purpose
+# Plan Review Skill
+
+## Purpose
 
 The `/review` skill provides a human-in-the-loop feedback mechanism after the implementation plan is generated. It allows stakeholders to:
 - Provide review comments on the proposed plan

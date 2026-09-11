@@ -1,4 +1,6 @@
 ---
+name: validate
+description: Run linting, type checking, and unit tests to validate changes before pushing to GitHub. Uses repo-specific validation commands from CLAUDE.md.
 disable-model-invocation: false
 ---
 

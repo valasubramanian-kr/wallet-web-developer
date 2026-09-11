@@ -1,4 +1,6 @@
 ---
+name: resolve-review-comments
+description: Fetch, analyze, group, and resolve code review comments from GitHub PRs. Implements fixes, responds to questions, and updates PR threads. Can be run after /push or standalone.
 disable-model-invocation: false
 argument-hint: [PR-NUMBER or PR-URL]
 ---

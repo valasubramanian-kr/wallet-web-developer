@@ -1,4 +1,6 @@
 ---
+name: plan
+description: Design implementation approach with human-in-the-loop architectural decisions. Presents 2-3 options with trade-offs for user selection. Must be run after /explore.
 disable-model-invocation: false
 ---
 

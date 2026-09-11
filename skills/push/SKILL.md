@@ -1,4 +1,6 @@
 ---
+name: push
+description: Commit changes, push to GitHub, and create pull request using repo-specific PR template. Must be run after /code (ideally after /test and /validate).
 disable-model-invocation: false
 ---
 

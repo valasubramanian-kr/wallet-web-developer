@@ -1,4 +1,6 @@
 ---
+name: checkout-jira
+description: Switch between JIRA issues by checking out workflow artifacts from Claude home directory to the project directory. Takes JIRA key or number as argument.
 disable-model-invocation: false
 argument-hint: <JIRA-KEY or JIRA-NUMBER>
 ---

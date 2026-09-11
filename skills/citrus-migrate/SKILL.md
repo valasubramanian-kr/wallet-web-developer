@@ -1,4 +1,6 @@
 ---
+name: citrus-migrate
+description: Migrate a single React component from vanilla/legacy UI to Citrus design system, following established patterns and maintaining existing functionality.
 disable-model-invocation: false
 ---
 

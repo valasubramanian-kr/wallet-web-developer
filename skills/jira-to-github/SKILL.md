@@ -1,4 +1,6 @@
 ---
+name: jira-to-github
+description: Execute the complete JIRA-to-GitHub workflow from analysis to PR creation with approval checkpoints at each stage. Takes a JIRA key as argument (e.g., DRT-17270).
 disable-model-invocation: false
 argument-hint: <JIRA-KEY>
 ---

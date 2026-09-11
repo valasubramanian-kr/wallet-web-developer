@@ -1,4 +1,6 @@
 ---
+name: explore
+description: Gather comprehensive context from external sources (Figma, Confluence), codebase patterns, and human input to inform implementation planning. Must be run after /pull.
 disable-model-invocation: false
 ---
 

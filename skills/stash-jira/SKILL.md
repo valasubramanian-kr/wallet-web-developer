@@ -1,4 +1,6 @@
 ---
+name: stash-jira
+description: Preserve current workflow artifacts by moving them from project directory to Claude home directory, enabling context switching between JIRA issues.
 disable-model-invocation: false
 ---
 

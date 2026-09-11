@@ -1,4 +1,6 @@
 ---
+name: pull
+description: Fetch and analyze JIRA issue details, detect target repository, extract requirements, retrieve Confluence docs, and download attachments. Takes a JIRA key as argument (e.g., DRT-17270).
 disable-model-invocation: false
 argument-hint: <JIRA-KEY>
 ---
