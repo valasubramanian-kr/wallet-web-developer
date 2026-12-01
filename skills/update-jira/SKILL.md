@@ -1,14 +1,14 @@
 ---
 name: update-jira
-description: Update JIRA issue status and add PR link comment after push
+description: Add a JIRA comment with the PR link and manual testing instructions for QA after push
 disable-model-invocation: false
 ---
 
-# Sync JIRA Status Skill
+# Update JIRA Skill
 
 ## Purpose
 
-Update JIRA issue status and post progress comments with GitHub PR link.
+Post a comment on the JIRA issue with the GitHub PR link, implementation summary, and manual testing instructions for QA. This skill only creates a comment; it does not change the issue status.
 
 ## Usage
 
@@ -20,28 +20,30 @@ Update JIRA issue status and post progress comments with GitHub PR link.
 
 ## What This Skill Does
 
-1. **Load PR Details**: Reads `pr-details.md` from the most recent workflow
-2. **Update JIRA Status**: Transitions issue to "In Review" or appropriate status
-3. **Post Comment**: Adds comment with PR link and summary to JIRA
-4. **Link PR to JIRA**: Creates bidirectional linkage between GitHub PR and JIRA issue
+1. **Load Context**: Reads `pr-details.md`, `current-issue.md`, and implementation files from the most recent workflow
+2. **Generate Comment**: Builds a comment with PR link, implementation summary, test results, and manual testing instructions
+3. **Post Comment**: Adds the comment to the JIRA issue
 
 ## Required Context Files
 
 Before proceeding, you must read these files from the most recent workflow directory:
 
 1. **PR Details**: `workflow/jira-to-github/<JIRA-NUMBER>/pr-details.md` - Contains PR number, URL, and metadata
-2. **Current Issue**: `workflow/jira-to-github/<JIRA-NUMBER>/current-issue.md` - Contains JIRA issue details and current status
+2. **Current Issue**: `workflow/jira-to-github/<JIRA-NUMBER>/current-issue.md` - Contains JIRA issue details and acceptance criteria
+3. **Implementation Log**: `workflow/jira-to-github/<JIRA-NUMBER>/implementation-log.md` - Contains the changes made (used for the summary and testing steps)
+4. **Implementation Plan** (if present): `workflow/jira-to-github/<JIRA-NUMBER>/implementation-plan.md` - Contains the chosen approach and edge cases
+5. **Exploration Summary** (if present): `workflow/jira-to-github/<JIRA-NUMBER>/exploration-summary.md` - Contains Figma/Confluence context useful for expected behavior
 
 Use the Glob tool to find the most recent workflow directory:
 ```
 workflow/jira-to-github/*/pr-details.md
 ```
 
-Then use the Read tool to load both files before proceeding with JIRA updates.
+Then use the Read tool to load the files before proceeding.
 
 ## Instructions
 
-You are updating JIRA issue status after creating a GitHub pull request. Follow these steps:
+You are commenting on a JIRA issue after creating a GitHub pull request. Follow these steps:
 
 ### Step 1: Validate Prerequisites
 
@@ -64,65 +66,43 @@ fi
 
 From `pr-details.md`, extract:
 - PR number
+- PR title
 - PR URL
 - JIRA issue key
 - Branch name
+- Reviewers
 
 From `current-issue.md`, extract:
-- Current JIRA status
 - Issue summary
+- Acceptance criteria
 
-### Step 3: Determine Target Status
+From `implementation-log.md` (and `implementation-plan.md` if present), extract:
+- Implementation summary
+- Test results (lint, type check, unit tests, coverage)
+- User-facing behavior changes, entry points (screens, flows, feature flags), and edge cases
 
-Based on current status, determine the next appropriate status:
+### Step 3: Derive Manual Testing Instructions
 
-**Status Transitions**:
+Write steps a QA engineer can follow to verify the feature without reading the code.
 
-| Current Status | Target Status | Reason |
-|---------------|---------------|---------|
-| To Do | In Progress | Work has started |
-| In Progress | In Review | PR created, awaiting review |
-| Blocked | In Review | Unblocked, PR created |
-| Reopened | In Review | Work completed, awaiting review |
-| In Review | In Review | Already in review (no change) |
+Rules:
+- Base the steps on the acceptance criteria first, then on the changes in the implementation log
+- Keep it short but complete: one numbered item per scenario, merge scenarios that share the same action, aim for 3-6 items
+- Each item is a single line: bold scenario name, the action, and the observable expected result
+- Cover the happy path, then key edge cases and error states from the plan
+- Use only test data. Never include real card numbers, credentials, or PII
+- If a change has no user-visible behavior (e.g., refactor), say so and list what to smoke test instead
+- Do NOT add Prerequisites, Regression Checks, or Notes for QA sections
 
-**Default**: If current status allows transition to "In Review", use that. Otherwise, add comment without status change.
+**JIRA formatting rules** (the comment body is posted as Markdown):
+- Use a plain numbered list (`1.`, `2.`) for test steps
+- NEVER start a line with `#` (renders as a large heading)
+- NEVER use `**` for nesting or sub-bullets (renders as literal asterisks)
+- Keep the action and expected result on the same line, separated by ` → `
 
-### Step 4: Update JIRA Status
+### Step 4: Create JIRA Comment
 
-Use Atlassian MCP to update the JIRA issue status:
-
-**Option A: Using mcp__atlassian__updateIssue**
-```
-{
-  "issueKey": "<JIRA-KEY>",
-  "update": {
-    "status": {
-      "name": "In Review"
-    }
-  }
-}
-```
-
-**Option B: Using transition endpoint**
-```
-{
-  "issueKey": "<JIRA-KEY>",
-  "transition": {
-    "id": "<transition-id>",
-    "name": "In Review"
-  }
-}
-```
-
-**Handle status transition errors**:
-- If transition not available, skip status update
-- Log warning but continue to add comment
-- Display which transitions are available
-
-### Step 5: Create JIRA Comment
-
-Generate a comprehensive comment for the JIRA issue:
+Generate the comment for the JIRA issue:
 
 **Comment Template**:
 
@@ -152,11 +132,24 @@ A pull request has been created for this issue:
 
 ---
 
+*Manual Testing Instructions*
+
+*Test Steps*
+1. *{SCENARIO}*: {ACTION} → {EXPECTED_RESULT}
+2. *{SCENARIO}*: {ACTION} → {EXPECTED_RESULT}
+3. *{SCENARIO}*: {ACTION} → {EXPECTED_RESULT}
+
+*Edge Cases / Error States*
+• {SCENARIO}: {EXPECTED_RESULT}
+
+---
+
 *Next Steps*
 1. CI/CD checks will run automatically
 2. Reviewers will be notified
-3. Address any feedback from reviewers
-4. Merge when approved
+3. QA can verify using the manual testing instructions above
+4. Address any feedback from reviewers
+5. Merge when approved
 
 _Automated by Claude Code JIRA-to-GitHub workflow_
 ```
@@ -193,16 +186,30 @@ A pull request has been created for this issue:
 
 ---
 
+*Manual Testing Instructions*
+
+*Test Steps*
+1. *Invalid card number*: Go to Wallet > Add Card, submit a sandbox card that triggers an eProtect error → inline user-friendly error is shown and the card is not saved
+2. *Retry after error*: Correct the card number and resubmit → error clears and the card is saved
+3. *Analytics*: Repeat the failing submission with the analytics inspector open → eProtect error event fires with the error code
+
+*Edge Cases / Error States*
+• eProtect timeout: generic error message is shown and the form stays editable
+• Unmapped error code: fallback error message is shown
+
+---
+
 *Next Steps*
 1. CI/CD checks will run automatically
 2. Reviewers will be notified
-3. Address any feedback from reviewers
-4. Merge when approved
+3. QA can verify using the manual testing instructions above
+4. Address any feedback from reviewers
+5. Merge when approved
 
 _Automated by Claude Code JIRA-to-GitHub workflow_
 ```
 
-### Step 6: Post Comment to JIRA
+### Step 5: Post Comment to JIRA
 
 Use Atlassian MCP to add the comment:
 
@@ -214,68 +221,27 @@ Use Atlassian MCP to add the comment:
 }
 ```
 
-### Step 7: Add GitHub PR Link to JIRA (Optional)
+Do NOT transition, edit, or otherwise modify the issue's status or fields.
 
-If your JIRA instance supports remote links, add the PR as a linked item:
+### Step 6: Verify and Display Summary
 
-**Using mcp__atlassian__addRemoteLink** (if available):
-```
-{
-  "issueKey": "<JIRA-KEY>",
-  "object": {
-    "url": "<PR-URL>",
-    "title": "PR #<number>: <title>",
-    "icon": {
-      "url16x16": "https://github.com/favicon.ico"
-    }
-  }
-}
-```
-
-### Step 8: Verify Updates
-
-Confirm that updates were successful:
-
-**Check status update**:
-```
-✓ JIRA status updated: "In Progress" → "In Review"
-```
-
-**Check comment posted**:
-```
-✓ Comment posted to JIRA issue
-```
-
-**Check remote link** (if applicable):
-```
-✓ PR linked to JIRA issue
-```
-
-### Step 9: Display Summary
-
-Display a concise summary to the user:
+Confirm the comment was posted, then display a concise summary:
 
 ```
-✓ JIRA Issue Updated
+✓ JIRA Comment Posted
 
 Issue: <JIRA-KEY>
-Status: <OLD_STATUS> → In Review
 Comment: Posted ✓
-PR Link: Added ✓
+  - PR link and implementation summary
+  - Manual testing instructions for QA
 
 JIRA URL: <JIRA-URL>
 PR URL: <PR-URL>
 
-The JIRA issue has been updated with:
-- Status transition to "In Review"
-- Comment with PR link and implementation summary
-- Link to GitHub pull request
-
 Next steps:
 1. Monitor PR for review feedback
-2. Address reviewer comments
+2. Hand off to QA with the manual testing instructions
 3. Merge when approved
-4. JIRA will be automatically updated when PR is merged (if GitHub integration configured)
 ```
 
 ## Error Handling
@@ -286,28 +252,6 @@ If errors occur:
 3. Suggest recovery action
 
 Common errors:
-
-### Status Transition Error
-
-```
-⚠️  Status Update Failed
-
-Current status: "In Progress"
-Attempted transition: "In Review"
-
-Error: Transition not available from current status
-
-Available transitions:
-- "Done"
-- "Blocked"
-- "To Do"
-
-Recommendation:
-- Manually update status in JIRA, or
-- Use one of the available transitions
-
-Comment was still posted successfully ✓
-```
 
 ### Comment Post Error
 
@@ -355,76 +299,33 @@ Recommendation:
 
 ## Fallback: Manual Update
 
-If automated update fails, provide manual instructions:
+If automated posting fails, provide manual instructions:
 
 ```
 ℹ️  Manual Update Instructions
 
-Since automated update failed, please manually update JIRA:
+Since automated posting failed, please manually add this comment in JIRA:
 
 1. Go to: <JIRA-URL>
 
-2. Update status to: "In Review"
-
-3. Add this comment:
+2. Add this comment:
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 <generated-comment-text>
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-4. Link PR: <PR-URL>
 ```
-
-## Advanced Features
-
-### Smart Status Detection
-
-Automatically detect the most appropriate status based on workflow:
-
-**Scenarios**:
-- PR created → "In Review"
-- PR approved → "Ready for Merge"
-- PR merged → "Done"
-- PR closed without merge → Return to previous status
-
-### Assignee Notification
-
-Update assignee when status changes:
-
-- Add watchers: PR reviewers
-- Mention in comment: @reviewer1, @reviewer2
-- Notify assignee of status change
-
-### Time Tracking (if enabled)
-
-Log time spent:
-
-- Calculate time from "In Progress" to "In Review"
-- Add time tracking entry
-- Update remaining estimate
 
 ## Examples
 
-Example 1: Successful update
+Example 1: Successful comment
 ```bash
 /update-jira
 
-# → Status updated: "In Progress" → "In Review"
-# → Comment posted with PR link
-# → Remote link added
+# → Comment posted with PR link and manual testing instructions
 # ✓ Complete
 ```
 
-Example 2: Status transition not available
-```bash
-/update-jira
-
-# → ⚠️ Cannot transition to "In Review" from "Done"
-# → Comment still posted ✓
-# → Manual status change recommended
-```
-
-Example 3: Authentication error
+Example 2: Authentication error
 ```bash
 /update-jira
 
@@ -433,30 +334,6 @@ Example 3: Authentication error
 # → Manual instructions provided
 ```
 
-Example 4: PR already in JIRA
-```bash
-/update-jira
-
-# → ℹ️ PR already linked to JIRA
-# → Status already "In Review"
-# → No changes needed
-```
-
 ## Integration with GitHub
 
-If GitHub-JIRA integration is configured:
-
-**Automatic bidirectional sync**:
-- PR creation → JIRA comment (this skill)
-- PR merge → JIRA status "Done" (GitHub automation)
-- PR close → JIRA comment (GitHub automation)
-
-**Smart branches**:
-- Branch name includes JIRA key
-- GitHub automatically links commits to JIRA
-- JIRA shows GitHub activity in issue timeline
-
-**Deployment tracking**:
-- Link deployments to JIRA
-- Track which environments have the change
-- Update JIRA when deployed to production
+If GitHub-JIRA integration is configured, JIRA status changes on PR events (e.g., merge) are handled by GitHub automation, not by this skill.
